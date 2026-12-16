@@ -2,6 +2,7 @@ import React from "react";
 import {
   Image,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -106,7 +107,16 @@ export function WelcomeScreen({ navigation }: AuthScreenProps<"Welcome">) {
             </Pressable>
           </View>
 
-          <Text style={[styles.footnote, { color: colors.textMuted }]}>
+          <Pressable
+            onPress={() => void Linking.openURL("https://kingofproperties.com/privacy-policy").catch(() => {})}
+            hitSlop={8}
+            style={{ alignItems: "center", marginTop: 18 }}
+          >
+            <Text style={[styles.footnote, { color: colors.textMuted, marginTop: 0, textDecorationLine: "underline" }]}>
+              Privacy Policy & Partner Terms
+            </Text>
+          </Pressable>
+          <Text style={[styles.footnote, { color: colors.textMuted, marginTop: 10 }]}>
             partner · kingofproperties.app
           </Text>
         </ScrollView>

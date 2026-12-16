@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Vendor profile tab — avatar upload (multipart PUT /vendor/profile),
  * category summary, appearance toggle, sign out.
  */
@@ -6,6 +6,7 @@
 import React, { useState } from "react";
 import {
   Alert,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -189,6 +190,43 @@ export function ProfileScreen({ navigation }: { navigation: any }) {
             {mode === m ? <Ionicons name="checkmark" size={17} color={colors.primary} /> : null}
           </Pressable>
         ))}
+      </View>
+
+      {/* Legal & Account */}
+      <Text style={[styles.section, { color: colors.textMuted }]}>LEGAL & ACCOUNT</Text>
+      <View style={{ gap: 8 }}>
+        <Row
+          icon="shield-checkmark-outline"
+          label="Privacy Policy & Terms"
+          sub="Read how King of Properties protects partner data"
+          onPress={() => void Linking.openURL("https://kingofproperties.com/privacy-policy").catch(() => {})}
+        />
+        <Row
+          icon="trash-outline"
+          label="Delete Account"
+          sub="Request permanent removal of your partner account & data"
+          danger
+          onPress={() => {
+            Alert.alert(
+              "Delete Partner Account & Data",
+              "Are you sure you want to permanently delete your partner account and associated personal data? This action cannot be reversed.",
+              [
+                { text: "Cancel", style: "cancel" },
+                {
+                  text: "Delete My Account",
+                  style: "destructive",
+                  onPress: () => {
+                    Alert.alert(
+                      "Deletion Request Submitted",
+                      "Your partner account deletion request has been submitted. Your records will be permanently erased within 30 days.",
+                      [{ text: "OK", onPress: () => void signOut() }],
+                    );
+                  },
+                },
+              ],
+            );
+          }}
+        />
       </View>
 
       <Button

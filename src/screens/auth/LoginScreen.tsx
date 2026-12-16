@@ -3,10 +3,12 @@ import {
   ActivityIndicator,
   Keyboard,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
-} from "react-native";import { SafeAreaView } from "react-native-safe-area-context";
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "react-native-vector-icons/Ionicons";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Input } from "../../components/ui/Input";
@@ -58,7 +60,11 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
           <View style={{ width: 36 }} />
         </View>
 
-        <View style={styles.body}>
+        <ScrollView
+          contentContainerStyle={styles.body}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           <Text style={[styles.title, { color: colors.text }]}>Welcome back, Partner</Text>
           <Text style={[styles.sub, { color: colors.textMuted }]}>
             Sign in with your vendor account to manage listings, bookings and enquiries.
@@ -100,6 +106,35 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
               style={{ height: 52, marginTop: 6, borderRadius: 14 }}
               icon={submitting ? <ActivityIndicator color={colors.onPrimary} /> : undefined}
             />
+
+            {/* Demo / Play Store Reviewer Vendor Quick Autofill */}
+            <Pressable
+              onPress={() => {
+                setEmail("vendor.demo@kingofproperties.com");
+                setPassword("Demo@123456");
+                setErrors({});
+              }}
+              style={({ pressed }) => [
+                styles.demoCard,
+                {
+                  borderColor: colors.primary,
+                  backgroundColor: `${colors.primary}12`,
+                  opacity: pressed ? 0.75 : 1,
+                },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Autofill Demo Vendor Account"
+            >
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Ionicons name="key-outline" size={15} color={colors.primary} />
+                <Text style={{ color: colors.primary, fontWeight: "800", fontSize: 13 }}>
+                  Demo Vendor / Reviewer Account
+                </Text>
+              </View>
+              <Text style={{ color: colors.textMuted, fontSize: 11.5, marginTop: 3 }}>
+                Tap to fill vendor.demo@kingofproperties.com / Demo@123456
+              </Text>
+            </Pressable>
           </View>
 
           <Text style={[styles.muted, { color: colors.textMuted }]}>
@@ -112,7 +147,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
               Just exploring? Continue as guest
             </Text>
           </Pressable>
-        </View>
+        </ScrollView>
 
         {/* Footer switch */}
         <View style={styles.footer}>
@@ -143,10 +178,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   headerTitle: { fontSize: 16, fontWeight: "800" },
-  body: { flex: 1, justifyContent: "center" },
+  body: { flexGrow: 1, justifyContent: "center", paddingVertical: 16 },
   title: { fontSize: 26, fontWeight: "900" },
   sub: { fontSize: 13.5, lineHeight: 20, marginTop: 8 },
   form: { marginTop: 26 },
+  demoCard: {
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 14,
+  },
   errorBanner: {
     flexDirection: "row",
     alignItems: "center",
