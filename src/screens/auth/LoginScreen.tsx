@@ -13,6 +13,7 @@ import Ionicons from "react-native-vector-icons/Ionicons";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Input } from "../../components/ui/Input";
 import { Button } from "../../components/ui/Button";
+import { GoogleAuthButton } from "../../components/ui/GoogleAuthButton";
 import { useVendorAuth } from "../../auth/VendorAuthProvider";
 import { isValidEmail, isValidPassword } from "../../utils/validation";
 import type { AuthScreenProps } from "../../navigation/types";
@@ -107,6 +108,14 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
               icon={submitting ? <ActivityIndicator color={colors.onPrimary} /> : undefined}
             />
 
+            <View style={styles.divider}>
+              <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+              <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "700" }}>OR</Text>
+              <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+            </View>
+
+            <GoogleAuthButton isSignUp={false} disabled={submitting} />
+
             {/* Demo / Play Store Reviewer Vendor Quick Autofill */}
             <Pressable
               onPress={() => {
@@ -182,6 +191,13 @@ const styles = StyleSheet.create({
   title: { fontSize: 26, fontWeight: "900" },
   sub: { fontSize: 13.5, lineHeight: 20, marginTop: 8 },
   form: { marginTop: 26 },
+  divider: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginVertical: 14,
+  },
+  dividerLine: { flex: 1, height: 1, opacity: 0.7 },
   demoCard: {
     borderWidth: 1,
     borderRadius: 14,

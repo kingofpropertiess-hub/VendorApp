@@ -20,6 +20,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "react-native-vector-icons/Ionicons";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Button } from "../../components/ui/Button";
+import { GoogleAuthButton } from "../../components/ui/GoogleAuthButton";
 import type { AuthScreenProps } from "../../navigation/types";
 
 const EXPLORE: { icon: string; title: string; text: string }[] = [
@@ -108,6 +109,10 @@ export function GuestHomeScreen({ navigation }: AuthScreenProps<"GuestHome">) {
             label="Create partner account"
             variant="outline"
             onPress={() => navigation.navigate("Register")}
+            style={{ borderRadius: 999, height: 52, marginTop: 10 }}
+          />
+          <GoogleAuthButton
+            isSignUp
             style={{ borderRadius: 999, height: 52, marginTop: 10 }}
           />
           <Pressable

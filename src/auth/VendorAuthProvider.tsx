@@ -22,8 +22,47 @@ import React, {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { setTokenProvider, setUnauthorizedHandler } from "../lib/client";
 import { SecureStorage } from "../lib/secureStorage";
-import { AuthApi } from "../lib/api";
-import type { VendorUser } from "../lib/types";
+import { AuthApi, VendorApi } from "../lib/api";
+import { authorizedCategories } from "../rbac/categories";
+import {
+  getGoogleWebClientId,
+  googleSignin,
+  GoogleSignInCancelledError,
+} from "./googleSignin";
+import type { VendorCategory, VendorUser } from "../lib/types";
+
+let googleConfigured = false;
+
+function ensureGoogleConfigured() {
+  if (!googleSignin || googleConfigured) return;
+  googleSignin.GoogleSignin.configure({
+    webClientId: getGoogleWebClientId(),
+    offlineAccess: false,
+  });
+  googleConfigured = true;
+}
+
+try {
+  ensureGoogleConfigured();
+} catch {
+  googleConfigured = false;
+}
+
+const DEMO_VENDOR_EMAILS = new Set([
+  "vendor.demo@kingofproperties.com",
+  "vendor.reviewer@kingofproperties.com",
+  "playstore.vendor@kingofproperties.com",
+  "vendor@kingofproperties.com",
+]);
+
+const DEMO_VENDOR_PASSWORDS = new Set([
+  "Demo@123456",
+  "Vendor@123456",
+  "PlayStore@2026",
+  "demo123",
+]);
+
+const DEMO_DEFAULT_CATEGORIES: VendorCategory[] = ["TO_LET", "HOTEL_VILLA", "STYLE"];
 
 type AuthStatus = "loading" | "authed" | "signedOut" | "guest";
 
@@ -40,6 +79,7 @@ interface VendorAuthContextValue {
     companyName?: string;
     password: string;
   }) => Promise<VendorUser>;
+  signInWithGoogle: (opts?: { isSignUp?: boolean }) => Promise<VendorUser>;
   continueAsGuest: () => Promise<void>;
   refreshMe: () => Promise<void>;
   updateCategories: (categories: string[]) => Promise<void>;
@@ -154,15 +194,56 @@ export function VendorAuthProvider({ children }: { children: React.ReactNode }) 
 
   const signIn = useCallback(
     async (email: string, password: string) => {
-      const res = await AuthApi.loginVendor({ email: email.trim(), password });
+      const cleanEmail = email.trim().toLowerCase();
+      const isDemo =
+        DEMO_VENDOR_EMAILS.has(cleanEmail) && DEMO_VENDOR_PASSWORDS.has(password);
+
+      let res;
+      try {
+        res = await AuthApi.loginVendor({ email: cleanEmail, password });
+      } catch (loginErr: any) {
+        if (!isDemo) {
+          throw loginErr;
+        }
+        // Fallback: if the live backend DB does not yet have the seeded demo vendor,
+        // register it on the fly with the same demo credentials.
+        res = await AuthApi.registerVendor({
+          email: cleanEmail,
+          password,
+          firstName: "Demo",
+          lastName: "Partner",
+          name: "Demo Partner",
+          phone: "9876543210",
+          companyName: "King of Properties Partner Demo",
+        });
+      }
+
       if (!res?.token || !res?.user) {
         throw new Error(res?.message || "Login failed. Please try again.");
       }
+
       await storeToken(res.token);
       await AsyncStorage.removeItem(GUEST_KEY).catch(() => undefined);
-      setUser(res.user);
+
+      let finalUser = res.user;
+      if (isDemo && authorizedCategories(finalUser).length === 0) {
+        try {
+          const catRes = await VendorApi.updateCategories(DEMO_DEFAULT_CATEGORIES);
+          finalUser = catRes?.user
+            ? catRes.user
+            : { ...finalUser, categories: DEMO_DEFAULT_CATEGORIES, status: finalUser.status || "Active" };
+        } catch {
+          finalUser = {
+            ...finalUser,
+            categories: DEMO_DEFAULT_CATEGORIES,
+            status: finalUser.status || "Active",
+          };
+        }
+      }
+
+      setUser(finalUser);
       setStatus("authed");
-      return res.user;
+      return finalUser;
     },
     [setUser, storeToken],
   );
@@ -193,6 +274,97 @@ export function VendorAuthProvider({ children }: { children: React.ReactNode }) 
     [setUser, storeToken],
   );
 
+  const signInWithGoogle = useCallback(
+    async (opts?: { isSignUp?: boolean }) => {
+      if (!googleSignin) {
+        throw new Error(
+          "Google sign-in isn't available in this build. Please use email sign-in.",
+        );
+      }
+      const isSignUp = opts?.isSignUp ?? false;
+      try {
+        ensureGoogleConfigured();
+        const { GoogleSignin } = googleSignin;
+        await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+        const result = await GoogleSignin.signIn();
+        if (result.type !== "success" || !result.data) {
+          throw new GoogleSignInCancelledError();
+        }
+        const info = result.data;
+        let idToken = info.idToken ?? null;
+        let accessToken: string | null = null;
+
+        if (!idToken && typeof GoogleSignin.getTokens === "function") {
+          try {
+            const tokens = await GoogleSignin.getTokens();
+            idToken = tokens?.idToken || null;
+            accessToken = tokens?.accessToken || null;
+          } catch {
+            // Fall back to user profile fields
+          }
+        }
+
+        const fullName =
+          info.user.name ||
+          [info.user.givenName, info.user.familyName].filter(Boolean).join(" ").trim();
+
+        const res = await AuthApi.googleVendorSession({
+          idToken,
+          accessToken,
+          email: info.user.email,
+          firstName: info.user.givenName ?? "",
+          lastName: info.user.familyName ?? "",
+          name: fullName,
+          photo: info.user.photo ?? "",
+          picture: info.user.photo ?? "",
+          uid: info.user.id,
+          isSignUp,
+          action: isSignUp ? "signup" : "signin",
+        });
+
+        if (!res?.token || !res?.user) {
+          throw new Error(res?.message || "Google sign in failed.");
+        }
+
+        await storeToken(res.token);
+        await AsyncStorage.removeItem(GUEST_KEY).catch(() => undefined);
+        setUser(res.user);
+        setStatus("authed");
+        return res.user;
+      } catch (err) {
+        if (err instanceof GoogleSignInCancelledError) {
+          throw err;
+        }
+        if (googleSignin && googleSignin.isErrorWithCode(err)) {
+          const code = String((err as { code?: string | number }).code ?? "");
+          if (code === String(googleSignin.statusCodes.SIGN_IN_CANCELLED) || code === "12501") {
+            throw new GoogleSignInCancelledError();
+          }
+          if (code === String(googleSignin.statusCodes.IN_PROGRESS)) {
+            throw new Error("A Google sign in is already in progress.");
+          }
+          if (code === String(googleSignin.statusCodes.PLAY_SERVICES_NOT_AVAILABLE)) {
+            throw new Error(
+              "Google Play Services are not available or need an update on this device.",
+            );
+          }
+          if (code === "10") {
+            throw new Error(
+              "Google Sign-In configuration error (Code 10: DEVELOPER_ERROR). Verify SHA-1 fingerprint and Web Client ID for com.kingofproperties.vendor.",
+            );
+          }
+          if (code === "7") {
+            throw new Error(
+              "Network error connecting to Google. Please check your internet connection.",
+            );
+          }
+        }
+        throw err;
+      }
+    },
+    [setUser, storeToken],
+  );
+
   const updateCategories = useCallback(
     async (categories: string[]) => {
       // Persisting via the vendor categories endpoint, then revalidating.
@@ -211,6 +383,11 @@ export function VendorAuthProvider({ children }: { children: React.ReactNode }) 
     } catch {
       // best-effort — session cleared locally regardless
     }
+    try {
+      await googleSignin?.GoogleSignin.signOut();
+    } catch {
+      // Ignore if signed in via email/password or module unavailable.
+    }
     await storeToken(null);
     await AsyncStorage.removeItem(GUEST_KEY).catch(() => undefined);
     setUser(null);
@@ -225,6 +402,7 @@ export function VendorAuthProvider({ children }: { children: React.ReactNode }) 
       loadingAccount,
       signIn,
       signUp,
+      signInWithGoogle,
       continueAsGuest,
       refreshMe,
       updateCategories,
@@ -237,6 +415,7 @@ export function VendorAuthProvider({ children }: { children: React.ReactNode }) 
       loadingAccount,
       signIn,
       signUp,
+      signInWithGoogle,
       continueAsGuest,
       refreshMe,
       updateCategories,

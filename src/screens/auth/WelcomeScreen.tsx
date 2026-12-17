@@ -14,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "react-native-vector-icons/Ionicons";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Button } from "../../components/ui/Button";
+import { GoogleAuthButton } from "../../components/ui/GoogleAuthButton";
 import { useVendorAuth } from "../../auth/VendorAuthProvider";
 import type { AuthScreenProps } from "../../navigation/types";
 
@@ -97,6 +98,10 @@ export function WelcomeScreen({ navigation }: AuthScreenProps<"Welcome">) {
               label="Vendor sign in"
               variant="outline"
               onPress={() => navigation.navigate("Login")}
+              style={{ borderRadius: 999, height: 52, marginTop: 10 }}
+            />
+            <GoogleAuthButton
+              isSignUp
               style={{ borderRadius: 999, height: 52, marginTop: 10 }}
             />
             <Pressable onPress={continueAsGuest} hitSlop={8} style={styles.guestLink}>

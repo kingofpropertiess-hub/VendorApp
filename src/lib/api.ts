@@ -83,13 +83,19 @@ export const AuthApi = {
     return client.post("/auth/login/vendor", body, { timeoutMs: AUTH_TIMEOUT, skipGuard: true });
   },
 
-  /** Google sign-in for existing vendor accounts only. */
+  /** Google sign-in / registration for vendor partner accounts. */
   googleVendorSession(body: {
-    idToken?: string;
+    idToken?: string | null;
+    accessToken?: string | null;
     email: string;
     firstName?: string;
     lastName?: string;
+    name?: string;
+    photo?: string;
+    picture?: string;
     uid?: string;
+    isSignUp?: boolean;
+    action?: "signin" | "signup";
   }): Promise<AuthResponse> {
     return client.post(
       "/auth/google",
