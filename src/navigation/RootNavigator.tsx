@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Root navigation — auth gate + RBAC gates + role-specific tab sets.
  *
  * Boot order:
@@ -28,7 +28,6 @@ import { SplashScreen as SplashScreenView } from "../screens/splash/SplashScreen
 import { WelcomeScreen } from "../screens/auth/WelcomeScreen";
 import { LoginScreen } from "../screens/auth/LoginScreen";
 import { RegisterScreen } from "../screens/auth/RegisterScreen";
-import { GuestHomeScreen } from "../screens/auth/GuestHomeScreen";
 
 /* Gates */
 import { OnboardingScreen } from "../screens/onboarding/OnboardingScreen";
@@ -223,20 +222,6 @@ export function RootNavigator() {
   if (status === "signedOut") {
     tree = (
       <SignOutStack />
-    );
-  } else if (status === "guest") {
-    /* Guest preview — lands on GuestHome, funnels into Login / Register. */
-    tree = (
-      <AuthStack.Navigator
-        key="guest"
-        screenOptions={{ headerShown: false }}
-        initialRouteName="GuestHome"
-      >
-        <AuthStack.Screen name="GuestHome" component={GuestHomeScreen} />
-        <AuthStack.Screen name="Welcome" component={WelcomeScreen} />
-        <AuthStack.Screen name="Login" component={LoginScreen} />
-        <AuthStack.Screen name="Register" component={RegisterScreen} />
-      </AuthStack.Navigator>
     );
   } else if (status === "authed" && user && categories.length === 0) {
     tree = (

@@ -3,9 +3,8 @@ import type {
 } from "@react-navigation/native-stack";
 import type { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
 
-/** Auth stack — pre-login (includes the guest preview home). */
+/** Auth stack — pre-login. */
 export type AuthStackParamList = {
-  GuestHome: undefined;
   Welcome: undefined;
   Login: undefined;
   Register: undefined;

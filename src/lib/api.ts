@@ -83,25 +83,8 @@ export const AuthApi = {
     return client.post("/auth/login/vendor", body, { timeoutMs: AUTH_TIMEOUT, skipGuard: true });
   },
 
-  /** Google sign-in / registration for vendor partner accounts. */
-  googleVendorSession(body: {
-    idToken?: string | null;
-    accessToken?: string | null;
-    email: string;
-    firstName?: string;
-    lastName?: string;
-    name?: string;
-    photo?: string;
-    picture?: string;
-    uid?: string;
-    isSignUp?: boolean;
-    action?: "signin" | "signup";
-  }): Promise<AuthResponse> {
-    return client.post(
-      "/auth/google",
-      { ...body, loginType: "vendor" },
-      { timeoutMs: AUTH_TIMEOUT, skipGuard: true },
-    );
+  acceptAgreement(): Promise<{ success: boolean; accepted?: boolean }> {
+    return client.post("/vendor/agreement/accept", {}, { timeoutMs: AUTH_TIMEOUT, skipGuard: true });
   },
 
   me(): Promise<{ success: boolean; user: VendorUser }> {

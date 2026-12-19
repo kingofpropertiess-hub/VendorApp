@@ -14,8 +14,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "react-native-vector-icons/Ionicons";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Button } from "../../components/ui/Button";
-import { GoogleAuthButton } from "../../components/ui/GoogleAuthButton";
-import { useVendorAuth } from "../../auth/VendorAuthProvider";
 import type { AuthScreenProps } from "../../navigation/types";
 
 /** Vendor onboarding welcome — premium intro to the partner portal. */
@@ -40,7 +38,6 @@ const FEATURES: { icon: string; title: string; text: string }[] = [
 
 export function WelcomeScreen({ navigation }: AuthScreenProps<"Welcome">) {
   const { colors } = useTheme();
-  const { continueAsGuest } = useVendorAuth();
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top", "left", "right"]}>
@@ -100,16 +97,6 @@ export function WelcomeScreen({ navigation }: AuthScreenProps<"Welcome">) {
               onPress={() => navigation.navigate("Login")}
               style={{ borderRadius: 999, height: 52, marginTop: 10 }}
             />
-            <GoogleAuthButton
-              isSignUp
-              style={{ borderRadius: 999, height: 52, marginTop: 10 }}
-            />
-            <Pressable onPress={continueAsGuest} hitSlop={8} style={styles.guestLink}>
-              <Ionicons name="eye-outline" size={14} color={colors.textMuted} />
-              <Text style={[styles.guestLinkText, { color: colors.textMuted }]}>
-                Continue as guest
-              </Text>
-            </Pressable>
           </View>
 
           <Pressable

@@ -160,7 +160,7 @@ export function PropertyFormScreen({ navigation, route }: StackScreenProps<"Prop
         status: asDraft ? "DRAFT" : "PENDING_APPROVAL",
       };
       if (editId) {
-        await PropertyApi.update(editId, { ...fields, images: existing }, []);
+        await PropertyApi.update(editId, fields, []);
         Alert.alert("Saved", "Listing updated successfully.");
       } else {
         await PropertyApi.create(fields, picked);

@@ -27,12 +27,12 @@ function resolve(): string {
 
   if (__DEV__) {
     // Android emulator reaches host machine via 10.0.2.2.
-    return "http://10.0.2.2:5001/api";
+    return "https://kingofproperties-backend-five.vercel.app/api";
   }
   console.warn(
     "[config] No production API URL configured. Set PRODUCTION_API_BASE_URL in src/lib/config.ts."
   );
-  return "http://10.0.2.2:5001/api";
+  return "https://kingofproperties-backend-five.vercel.app/api";
 }
 
 function stripTrailingSlash(url: string): string {

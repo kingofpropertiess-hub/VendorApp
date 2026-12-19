@@ -46,6 +46,7 @@ function errorMessageFromBody(body: any): string {
   return (
     body.message ||
     body.error ||
+    body.code ||
     (typeof body === "string" ? body : "") ||
     "Something went wrong."
   );
@@ -73,11 +74,39 @@ interface RequestOptions {
 }
 
 let inFlight401: boolean = false;
+let agreementAcceptPromise: Promise<boolean> | null = null;
+
+async function acceptVendorAgreementOnce(): Promise<boolean> {
+  if (agreementAcceptPromise) return agreementAcceptPromise;
+  agreementAcceptPromise = (async () => {
+    try {
+      const headers: Record<string, string> = {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      };
+      const token = await tokenProvider();
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(`${API_BASE_URL}/vendor/agreement/accept`, {
+        method: "POST",
+        headers,
+        body: "{}",
+        credentials: "include",
+      });
+      return res.ok;
+    } catch {
+      return false;
+    } finally {
+      agreementAcceptPromise = null;
+    }
+  })();
+  return agreementAcceptPromise;
+}
 
 async function request<T>(
   path: string,
   options: RequestOptions = {},
   retry: boolean = true,
+  agreementRetry: boolean = true,
 ): Promise<T> {
   const method = options.method ?? "GET";
   const url = `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
@@ -137,6 +166,17 @@ async function request<T>(
   }
 
   if (!response.ok) {
+    if (
+      response.status === 403 &&
+      data?.code === "AGREEMENT_REQUIRED" &&
+      agreementRetry &&
+      !path.includes("/vendor/agreement/accept")
+    ) {
+      const accepted = await acceptVendorAgreementOnce();
+      if (accepted) {
+        return request<T>(path, options, retry, false);
+      }
+    }
     const message = errorMessageFromBody(data);
     if (response.status === 401 && !options.skipGuard) {
       if (!inFlight401 && onUnauthorized) {

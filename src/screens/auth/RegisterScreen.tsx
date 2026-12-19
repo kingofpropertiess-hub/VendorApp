@@ -5,7 +5,6 @@ import Ionicons from "react-native-vector-icons/Ionicons";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Input } from "../../components/ui/Input";
 import { Button } from "../../components/ui/Button";
-import { GoogleAuthButton } from "../../components/ui/GoogleAuthButton";
 import { useVendorAuth } from "../../auth/VendorAuthProvider";
 import { isValidEmail, isValidPassword, isValidPhone } from "../../utils/validation";
 import type { AuthScreenProps } from "../../navigation/types";
@@ -159,14 +158,6 @@ export function RegisterScreen({ navigation }: AuthScreenProps<"Register">) {
             loading={submitting}
             style={{ height: 52, marginTop: 8, borderRadius: 14 }}
           />
-
-          <View style={styles.divider}>
-            <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-            <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "700" }}>OR</Text>
-            <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-          </View>
-
-          <GoogleAuthButton isSignUp disabled={submitting} />
         </ScrollView>
 
         <View style={styles.footer}>

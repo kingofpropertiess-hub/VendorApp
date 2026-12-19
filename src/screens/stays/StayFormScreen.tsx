@@ -219,7 +219,7 @@ export function StayFormScreen({ navigation, route }: StackScreenProps<"StayForm
         price: Number(price.replace(/[^\d.]/g, "")),
         priceLabel,
         amenities: amenities.join(","),
-        availableDays: availableDays.join(","),
+        availableDays: JSON.stringify(availableDays),
         openingTime,
         closingTime,
         slotDuration,
@@ -239,7 +239,7 @@ export function StayFormScreen({ navigation, route }: StackScreenProps<"StayForm
       }
 
       if (editId) {
-        await StayApi.update(editId, { ...fields, images: existing });
+        await StayApi.update(editId, fields, picked);
         Alert.alert("Saved", "Stay updated successfully.");
       } else {
         await StayApi.create(fields, picked);

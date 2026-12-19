@@ -13,40 +13,51 @@ import Ionicons from "react-native-vector-icons/Ionicons";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Input } from "../../components/ui/Input";
 import { Button } from "../../components/ui/Button";
-import { GoogleAuthButton } from "../../components/ui/GoogleAuthButton";
 import { useVendorAuth } from "../../auth/VendorAuthProvider";
 import { isValidEmail, isValidPassword } from "../../utils/validation";
 import type { AuthScreenProps } from "../../navigation/types";
+
+const DEMO_EMAIL = "vendor.demo@kingofproperties.com";
+const DEMO_PASSWORD = "Demo@123456";
 
 /** Vendor sign-in — email + password, backend role-checked (`/auth/login/vendor`). */
 
 export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
   const { colors } = useTheme();
-  const { signIn, continueAsGuest } = useVendorAuth();
+  const { signIn } = useVendorAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({});
   const [submitting, setSubmitting] = useState(false);
 
-  const submit = async () => {
+  const runSignIn = async (targetEmail: string, targetPassword: string) => {
     Keyboard.dismiss();
-    const next: typeof errors = {};
-    if (!isValidEmail(email)) next.email = "Enter a valid email address";
-    if (!isValidPassword(password)) next.password = "Password must be at least 6 characters";
-    setErrors(next);
-    if (Object.keys(next).length) return;
-
     setSubmitting(true);
     setErrors({});
     try {
-      await signIn(email, password);
+      await signIn(targetEmail, targetPassword);
       // Navigation is driven by the auth gate in RootNavigator.
     } catch (err: any) {
       setErrors({ form: err?.message ?? "Unable to sign in. Please try again." });
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const submit = async () => {
+    const next: typeof errors = {};
+    if (!isValidEmail(email)) next.email = "Enter a valid email address";
+    if (!isValidPassword(password)) next.password = "Password must be at least 6 characters";
+    setErrors(next);
+    if (Object.keys(next).length) return;
+    await runSignIn(email, password);
+  };
+
+  const demoLogin = async () => {
+    setEmail(DEMO_EMAIL);
+    setPassword(DEMO_PASSWORD);
+    await runSignIn(DEMO_EMAIL, DEMO_PASSWORD);
   };
 
   return (
@@ -104,44 +115,34 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
               label={submitting ? "" : "Sign in"}
               onPress={submit}
               loading={submitting}
+              disabled={submitting}
               style={{ height: 52, marginTop: 6, borderRadius: 14 }}
               icon={submitting ? <ActivityIndicator color={colors.onPrimary} /> : undefined}
             />
 
-            <View style={styles.divider}>
-              <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-              <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "700" }}>OR</Text>
-              <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-            </View>
-
-            <GoogleAuthButton isSignUp={false} disabled={submitting} />
-
-            {/* Demo / Play Store Reviewer Vendor Quick Autofill */}
+            {/* Demo / Play Store Reviewer Direct 1-Tap Login */}
             <Pressable
-              onPress={() => {
-                setEmail("vendor.demo@kingofproperties.com");
-                setPassword("Demo@123456");
-                setErrors({});
-              }}
+              disabled={submitting}
+              onPress={() => void demoLogin()}
               style={({ pressed }) => [
                 styles.demoCard,
                 {
                   borderColor: colors.primary,
                   backgroundColor: `${colors.primary}12`,
-                  opacity: pressed ? 0.75 : 1,
+                  opacity: submitting ? 0.55 : pressed ? 0.75 : 1,
                 },
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Autofill Demo Vendor Account"
+              accessibilityLabel="Direct Login Demo Vendor Account"
             >
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                 <Ionicons name="key-outline" size={15} color={colors.primary} />
                 <Text style={{ color: colors.primary, fontWeight: "800", fontSize: 13 }}>
-                  Demo Vendor / Reviewer Account
+                  Play Store Reviewer / Demo Login
                 </Text>
               </View>
               <Text style={{ color: colors.textMuted, fontSize: 11.5, marginTop: 3 }}>
-                Tap to fill vendor.demo@kingofproperties.com / Demo@123456
+                Tap for direct sign in ({DEMO_EMAIL} / {DEMO_PASSWORD})
               </Text>
             </Pressable>
           </View>
@@ -149,13 +150,6 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
           <Text style={[styles.muted, { color: colors.textMuted }]}>
             Forgot your password? Contact the King of Properties team to reset your vendor password.
           </Text>
-
-          <Pressable onPress={continueAsGuest} hitSlop={8} style={styles.guestRow}>
-            <Ionicons name="eye-outline" size={13} color={colors.textMuted} />
-            <Text style={[styles.guestText, { color: colors.textMuted }]}>
-              Just exploring? Continue as guest
-            </Text>
-          </Pressable>
         </ScrollView>
 
         {/* Footer switch */}
