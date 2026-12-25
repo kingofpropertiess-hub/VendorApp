@@ -12,9 +12,14 @@
  * suspended or signed out anywhere immediately reroutes the vendor.
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { DarkTheme, DefaultTheme, NavigationContainer } from "@react-navigation/native";
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+  createNavigationContainerRef,
+} from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
@@ -23,6 +28,11 @@ import { useVendorAuth } from "../auth/VendorAuthProvider";
 import { authorizedCategories, statusOf } from "../rbac/categories";
 import { useActiveCategory } from "../rbac/ActiveCategory";
 import { SplashScreen as SplashScreenView } from "../screens/splash/SplashScreen";
+import {
+  subscribePushEvents,
+  syncPushToken,
+  type PushOpenPayload,
+} from "../lib/pushNotifications";
 
 /* Auth */
 import { WelcomeScreen } from "../screens/auth/WelcomeScreen";
@@ -63,6 +73,7 @@ import type { MainStackParamList, TabParamList } from "./types";
 const Tab = createBottomTabNavigator<TabParamList>();
 const MainStack = createNativeStackNavigator<MainStackParamList>();
 const GateStack = createNativeStackNavigator<{ Onboarding: undefined; AccountStatusScreen: undefined }>();
+const navigationRef = createNavigationContainerRef<MainStackParamList>();
 
 const SPLASH_MIN_MS = 2200;
 const SPLASH_FADE_MS = 400;
@@ -179,6 +190,48 @@ export function RootNavigator() {
 
   const accountState = statusOf(user?.status);
   const categories = useMemo(() => authorizedCategories(user), [user]);
+  const isMainReady =
+    status === "authed" &&
+    Boolean(user) &&
+    categories.length > 0 &&
+    accountState !== "suspended" &&
+    accountState !== "rejected";
+
+  const pendingPushRef = useRef<PushOpenPayload | null>(null);
+
+  const openPushDestination = React.useCallback((payload: PushOpenPayload) => {
+    if (!payload) return;
+    if (!isMainReady || !navigationRef.isReady()) {
+      pendingPushRef.current = payload;
+      return;
+    }
+    if (payload.bookingId) {
+      navigationRef.navigate("BookingDetail", { bookingId: String(payload.bookingId) });
+    } else if (payload.leadId) {
+      navigationRef.navigate("LeadDetail", { leadId: String(payload.leadId) });
+    } else {
+      navigationRef.navigate("Notifications");
+    }
+  }, [isMainReady]);
+
+  /* Register FCM token whenever vendor signs in, and deep-link notification taps. */
+  useEffect(() => {
+    if (status === "authed" && user) {
+      void syncPushToken();
+    }
+    const unsub = subscribePushEvents({
+      onOpen: (payload) => openPushDestination(payload),
+    });
+    return unsub;
+  }, [status, user?._id, openPushDestination]);
+
+  useEffect(() => {
+    if (isMainReady && pendingPushRef.current && navigationRef.isReady()) {
+      const target = pendingPushRef.current;
+      pendingPushRef.current = null;
+      openPushDestination(target);
+    }
+  }, [isMainReady, openPushDestination]);
 
   /* Splash dwell + graceful fade-out. */
   useEffect(() => {
@@ -240,7 +293,13 @@ export function RootNavigator() {
   }
 
   return (
-    <NavigationContainer theme={navTheme}>
+    <NavigationContainer ref={navigationRef} theme={navTheme} onReady={() => {
+      if (isMainReady && pendingPushRef.current) {
+        const target = pendingPushRef.current;
+        pendingPushRef.current = null;
+        openPushDestination(target);
+      }
+    }}>
       {tree}
       {splashMounted ? (
         <SplashScreenView exiting={splashFading} />

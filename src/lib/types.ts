@@ -343,11 +343,19 @@ export interface StyleExpert {
 export interface VendorNotification {
   _id?: string;
   id?: string;
+  bookingId?: string;
   title: string;
   message: string;
-  type?: "info" | "system" | "booking" | "lead" | string;
+  type?: "info" | "system" | "booking" | "lead" | "payment" | string;
   isRead: boolean;
   link?: string;
+  data?: {
+    bookingId?: string;
+    leadId?: string;
+    customerName?: string;
+    customerPhone?: string;
+    [key: string]: unknown;
+  };
   createdAt?: string;
 }
 

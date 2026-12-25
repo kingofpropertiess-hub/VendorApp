@@ -17,9 +17,6 @@ import { useVendorAuth } from "../../auth/VendorAuthProvider";
 import { isValidEmail, isValidPassword } from "../../utils/validation";
 import type { AuthScreenProps } from "../../navigation/types";
 
-const DEMO_EMAIL = "vendor.demo@kingofproperties.com";
-const DEMO_PASSWORD = "Demo@123456";
-
 /** Vendor sign-in — email + password, backend role-checked (`/auth/login/vendor`). */
 
 export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
@@ -52,12 +49,6 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
     setErrors(next);
     if (Object.keys(next).length) return;
     await runSignIn(email, password);
-  };
-
-  const demoLogin = async () => {
-    setEmail(DEMO_EMAIL);
-    setPassword(DEMO_PASSWORD);
-    await runSignIn(DEMO_EMAIL, DEMO_PASSWORD);
   };
 
   return (
@@ -119,32 +110,6 @@ export function LoginScreen({ navigation }: AuthScreenProps<"Login">) {
               style={{ height: 52, marginTop: 6, borderRadius: 14 }}
               icon={submitting ? <ActivityIndicator color={colors.onPrimary} /> : undefined}
             />
-
-            {/* Demo / Play Store Reviewer Direct 1-Tap Login */}
-            <Pressable
-              disabled={submitting}
-              onPress={() => void demoLogin()}
-              style={({ pressed }) => [
-                styles.demoCard,
-                {
-                  borderColor: colors.primary,
-                  backgroundColor: `${colors.primary}12`,
-                  opacity: submitting ? 0.55 : pressed ? 0.75 : 1,
-                },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Direct Login Demo Vendor Account"
-            >
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <Ionicons name="key-outline" size={15} color={colors.primary} />
-                <Text style={{ color: colors.primary, fontWeight: "800", fontSize: 13 }}>
-                  Play Store Reviewer / Demo Login
-                </Text>
-              </View>
-              <Text style={{ color: colors.textMuted, fontSize: 11.5, marginTop: 3 }}>
-                Tap for direct sign in ({DEMO_EMAIL} / {DEMO_PASSWORD})
-              </Text>
-            </Pressable>
           </View>
 
           <Text style={[styles.muted, { color: colors.textMuted }]}>
@@ -192,15 +157,6 @@ const styles = StyleSheet.create({
     marginVertical: 14,
   },
   dividerLine: { flex: 1, height: 1, opacity: 0.7 },
-  demoCard: {
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 14,
-  },
   errorBanner: {
     flexDirection: "row",
     alignItems: "center",

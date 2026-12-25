@@ -143,6 +143,15 @@ export const VendorApi = {
     const res = await client.get<any>("/vendor/dashboard");
     return unwrap<any>(res, ["data", "stats"]);
   },
+
+  registerPushToken(payload: { token: string; platform?: string; deviceId?: string }): Promise<{ success: boolean }> {
+    return client.post("/vendor/push-token", payload);
+  },
+
+  unregisterPushToken(token?: string): Promise<{ success: boolean }> {
+    const qs = token ? `?token=${encodeURIComponent(token)}` : "";
+    return client.del(`/vendor/push-token${qs}`);
+  },
 };
 
 /* ─────────────────────────── Vendor settings ─────────────────────────── */

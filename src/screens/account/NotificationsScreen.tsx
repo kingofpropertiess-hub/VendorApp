@@ -24,10 +24,18 @@ import type { VendorNotification } from "../../lib/types";
 
 const TYPE_ICONS: Record<string, string> = {
   booking: "calendar-outline",
+  payment: "cash-outline",
   lead: "chatbubbles-outline",
   system: "settings-outline",
   info: "information-circle-outline",
 };
+
+function extractBookingId(n: VendorNotification): string | null {
+  if (n.bookingId) return String(n.bookingId);
+  if (n.data?.bookingId) return String(n.data.bookingId);
+  const match = String(n.link || "").match(/\/vendor\/bookings\/([a-f0-9]{12,})/i);
+  return match ? match[1] : null;
+}
 
 export function NotificationsScreen({ navigation }: { navigation: any; route?: any }) {
   const { colors } = useTheme();
@@ -70,12 +78,17 @@ export function NotificationsScreen({ navigation }: { navigation: any; route?: a
 
   const open = async (n: VendorNotification) => {
     if (!n.isRead && n._id) {
-      try {
-        await NotificationApi.readOne(String(n._id));
-        load(true);
-      } catch {
-        // non-fatal
-      }
+      NotificationApi.readOne(String(n._id))
+        .then(() => load(true))
+        .catch(() => undefined);
+    }
+    const targetBookingId = extractBookingId(n);
+    if (targetBookingId) {
+      navigation.navigate("BookingDetail", { bookingId: targetBookingId });
+      return;
+    }
+    if (n.data?.leadId) {
+      navigation.navigate("LeadDetail", { leadId: String(n.data.leadId) });
     }
   };
 
@@ -97,29 +110,53 @@ export function NotificationsScreen({ navigation }: { navigation: any; route?: a
     }
   };
 
-  const renderItem = ({ item }: { item: VendorNotification }) => (
-    <Pressable
-      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, borderLeftWidth: item.isRead ? 0 : 3, borderLeftColor: colors.primary }]}
-      onPress={() => open(item)}
-      onLongPress={() => remove(item)}
-    >
-      <View style={[styles.iconWrap, { backgroundColor: colors.chipBg }]}>
-        <Ionicons name={(TYPE_ICONS[item.type ?? ""] ?? "notifications-outline") as never} size={18} color={item.isRead ? colors.textMuted : colors.primary} />
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <View style={styles.titleRow}>
-          <Text style={[styles.title, { color: item.isRead ? colors.textMuted : colors.text }]} numberOfLines={1}>
-            {item.title}
-          </Text>
-          {!item.isRead ? <View style={[styles.dot, { backgroundColor: colors.primary }]} /> : null}
+  const renderItem = ({ item }: { item: VendorNotification }) => {
+    const targetBookingId = extractBookingId(item);
+    const isPayment = item.type === "payment";
+    const accent = isPayment ? colors.success : colors.primary;
+    return (
+      <Pressable
+        style={[
+          styles.card,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+            borderLeftWidth: item.isRead ? 0 : 3,
+            borderLeftColor: accent,
+          },
+        ]}
+        onPress={() => open(item)}
+        onLongPress={() => remove(item)}
+      >
+        <View style={[styles.iconWrap, { backgroundColor: isPayment ? "rgba(14,159,110,0.12)" : colors.chipBg }]}>
+          <Ionicons
+            name={(TYPE_ICONS[item.type ?? ""] ?? "notifications-outline") as never}
+            size={18}
+            color={item.isRead && !isPayment ? colors.textMuted : accent}
+          />
         </View>
-        <Text style={[styles.msg, { color: colors.textMuted }]} numberOfLines={2}>
-          {item.message}
-        </Text>
-        <Text style={{ fontSize: 10.5, color: colors.textMuted, marginTop: 2 }}>{formatDateTime(item.createdAt ?? (item as any).timestamp)}</Text>
-      </View>
-    </Pressable>
-  );
+        <View style={{ flex: 1, gap: 2 }}>
+          <View style={styles.titleRow}>
+            <Text style={[styles.title, { color: item.isRead ? colors.textMuted : colors.text }]} numberOfLines={1}>
+              {item.title}
+            </Text>
+            {!item.isRead ? <View style={[styles.dot, { backgroundColor: accent }]} /> : null}
+          </View>
+          <Text style={[styles.msg, { color: colors.textMuted }]} numberOfLines={2}>
+            {item.message}
+          </Text>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
+            <Text style={{ fontSize: 10.5, color: colors.textMuted }}>
+              {formatDateTime(item.createdAt ?? (item as any).timestamp)}
+            </Text>
+            {targetBookingId ? (
+              <Text style={{ fontSize: 11, fontWeight: "800", color: accent }}>View & contact →</Text>
+            ) : null}
+          </View>
+        </View>
+      </Pressable>
+    );
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>

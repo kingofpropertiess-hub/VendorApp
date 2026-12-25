@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Booking detail + vendor actions (confirm / reject / complete / cancel,
  * payment-status update, vendor notes). Backend-authoritative ownership.
  */
@@ -6,6 +6,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert,
+  Linking,
   Modal,
   Pressable,
   ScrollView,
@@ -120,6 +121,42 @@ export function BookingDetailScreen({ navigation, route }: StackScreenProps<"Boo
   const propertyImages = (booking.property as any)?.images;
   const cover = resolveImageUrl(stayImages?.[0] ?? propertyImages?.[0] ?? (booking as any).image);
 
+  const guestPhone = String(booking.customerPhone ?? booking.phone ?? "").trim();
+  const guestEmail = String(booking.customerEmail ?? booking.email ?? "").trim();
+  const guestDigits = guestPhone.replace(/[^\d+]/g, "");
+  const waNumber = (() => {
+    const plain = guestPhone.replace(/\D/g, "");
+    if (!plain) return "";
+    return plain.length === 10 ? `91${plain}` : plain;
+  })();
+
+  const callGuest = () => {
+    if (!guestDigits) return;
+    void Linking.openURL(`tel:${guestDigits}`).catch(() => {
+      Alert.alert("Unavailable", "Could not open phone dialer on this device.");
+    });
+  };
+
+  const whatsappGuest = () => {
+    if (!waNumber) return;
+    const listing = booking.propertyTitle ?? booking.stay?.name ?? booking.property?.title ?? "your booking";
+    const text = encodeURIComponent(
+      `Hi ${booking.customerName ?? booking.name ?? ""}, regarding your booking for ${listing} on King of Properties.`,
+    );
+    void Linking.openURL(`https://wa.me/${waNumber}?text=${text}`).catch(() => {
+      Alert.alert("Unavailable", "WhatsApp could not be opened on this device.");
+    });
+  };
+
+  const emailGuest = () => {
+    if (!guestEmail) return;
+    const listing = booking.propertyTitle ?? booking.stay?.name ?? booking.property?.title ?? "Booking";
+    const subject = encodeURIComponent(`Your booking at ${listing} — King of Properties`);
+    void Linking.openURL(`mailto:${guestEmail}?subject=${subject}`).catch(() => {
+      Alert.alert("Unavailable", "No email app found on this device.");
+    });
+  };
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top", "left", "right"]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -180,6 +217,53 @@ export function BookingDetailScreen({ navigation, route }: StackScreenProps<"Boo
             { key: "Special requests", value: booking.specialRequests ?? undefined },
           ]}
         />
+
+        {/* Quick contact guest actions */}
+        {guestDigits || guestEmail ? (
+          <View style={styles.contactStrip}>
+            {guestDigits ? (
+              <Pressable
+                onPress={callGuest}
+                style={({ pressed }) => [
+                  styles.contactBtn,
+                  { backgroundColor: colors.primary, opacity: pressed ? 0.82 : 1 },
+                ]}
+              >
+                <Ionicons name="call" size={16} color={colors.onPrimary} />
+                <Text style={[styles.contactBtnText, { color: colors.onPrimary }]}>Call guest</Text>
+              </Pressable>
+            ) : null}
+            {waNumber ? (
+              <Pressable
+                onPress={whatsappGuest}
+                style={({ pressed }) => [
+                  styles.contactBtn,
+                  { backgroundColor: "#16A34A", opacity: pressed ? 0.82 : 1 },
+                ]}
+              >
+                <Ionicons name="logo-whatsapp" size={17} color="#FFFFFF" />
+                <Text style={[styles.contactBtnText, { color: "#FFFFFF" }]}>WhatsApp</Text>
+              </Pressable>
+            ) : null}
+            {guestEmail ? (
+              <Pressable
+                onPress={emailGuest}
+                style={({ pressed }) => [
+                  styles.contactBtn,
+                  {
+                    backgroundColor: colors.surface,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    opacity: pressed ? 0.82 : 1,
+                  },
+                ]}
+              >
+                <Ionicons name="mail-outline" size={16} color={colors.text} />
+                <Text style={[styles.contactBtnText, { color: colors.text }]}>Email</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
 
         {/* Payment */}
         <InfoCard
@@ -276,6 +360,17 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   section: { fontSize: 15.5, fontWeight: "800", marginTop: 20, marginBottom: 10 },
+  contactStrip: { flexDirection: "row", gap: 8, marginTop: 12 },
+  contactBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  contactBtnText: { fontSize: 12.5, fontWeight: "800" },
   actions: { flexDirection: "row", gap: 8, marginTop: 10 },
   modalBackdrop: { flex: 1, justifyContent: "flex-end" },
   modalSheet: {

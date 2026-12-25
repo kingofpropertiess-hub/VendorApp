@@ -1,3 +1,4 @@
 <resources>
     <color name="splash_background">#FAF7F0</color>
+    <color name="kop_notification_accent">#E11D48</color>
 </resources>

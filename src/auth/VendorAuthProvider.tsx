@@ -19,6 +19,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { setTokenProvider, setUnauthorizedHandler } from "../lib/client";
 import { SecureStorage } from "../lib/secureStorage";
 import { AuthApi, VendorApi } from "../lib/api";
+import { removePushToken } from "../lib/pushNotifications";
 import { authorizedCategories } from "../rbac/categories";
 import type { VendorCategory, VendorUser } from "../lib/types";
 
@@ -249,6 +250,7 @@ export function VendorAuthProvider({ children }: { children: React.ReactNode }) 
 
   const signOut = useCallback(async () => {
     signingOutRef.current = true;
+    await removePushToken().catch(() => undefined);
     try {
       await AuthApi.logout();
     } catch {
