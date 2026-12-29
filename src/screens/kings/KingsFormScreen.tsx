@@ -14,6 +14,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Alert,
   Keyboard,
+  PermissionsAndroid,
+  Platform,
   Pressable,
   SectionList,
   ScrollView,
@@ -404,7 +406,28 @@ export function KingsFormScreen({ navigation, route }: StackScreenProps<"KingsFo
     });
   };
 
-  const recordVideo = () => {
+  const recordVideo = async () => {
+    if (Platform.OS === "android") {
+      try {
+        const grants = await PermissionsAndroid.requestMultiple([
+          PermissionsAndroid.PERMISSIONS.CAMERA,
+          PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+        ]);
+        const ok =
+          grants[PermissionsAndroid.PERMISSIONS.CAMERA] === PermissionsAndroid.RESULTS.GRANTED &&
+          grants[PermissionsAndroid.PERMISSIONS.RECORD_AUDIO] === PermissionsAndroid.RESULTS.GRANTED;
+        if (!ok) {
+          Alert.alert(
+            "Permissions needed",
+            "Camera and microphone access are required to record KINGS videos. Please enable them in Android settings.",
+          );
+          return;
+        }
+      } catch (e) {
+        Alert.alert("Permissions needed", e instanceof Error ? e.message : "Could not request camera access.");
+        return;
+      }
+    }
     launchCamera(
       { mediaType: "video", videoQuality: "high", durationLimit: 60, saveToPhotos: false },
       (res) => {
