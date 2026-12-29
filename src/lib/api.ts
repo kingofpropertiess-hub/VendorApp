@@ -10,8 +10,17 @@
 import { API_BASE_URL } from "./config";
 import { AUTH_TIMEOUT_MS, REQUEST_TIMEOUT_MS } from "./config";
 import { client, ApiError } from "./client";
+import { SecureStorage, STORAGE_KEYS } from "./secureStorage";
 import type {
   AnalyticsOverview,
+  KingsAnalytics,
+  KingsCategory,
+  KingsCtaType,
+  KingsListingType,
+  KingsPartnerListings,
+  KingsUploadResult,
+  KingsVideo,
+  KingsVideosResponse,
   Lead,
   LeadStatus,
   Property,
@@ -501,6 +510,190 @@ export const StyleExpertApi = {
 
   remove(id: string): Promise<{ success: boolean }> {
     return client.del(`/vendor/style-experts/${id}`);
+  },
+};
+
+/* ─────────────────────────────── KINGS ─────────────────────────────── */
+
+/** Body for POST /kings/partner/videos (linkedListingId/Type required) and its PATCH. */
+export interface KingsVideoPayload {
+  videoUrl?: string;
+  thumbnailUrl?: string;
+  duration?: number;
+  caption?: string;
+  hashtags?: string[];
+  category?: KingsCategory;
+  subcategory?: string;
+  city?: string;
+  locality?: string;
+  visibility?: string;
+  ctaType?: KingsCtaType | null;
+  linkedListingId?: string | number;
+  linkedListingType?: KingsListingType;
+  status?: "draft";
+}
+
+/** Local file picked by react-native-image-picker, ready for multipart upload. */
+export interface KingsUploadFile {
+  uri: string;
+  fileName?: string;
+  mimeType?: string;
+  duration?: number;
+  /** Optional custom cover sent alongside the video (multipart field `thumbnail`). */
+  thumbnailUri?: string;
+}
+
+function uploadErrorMessage(body: any): string {
+  if (!body) return "Video upload failed. Please try again.";
+  return (
+    body.error ||
+    body.message ||
+    (typeof body === "string" ? body : "") ||
+    "Video upload failed. Please try again."
+  );
+}
+
+export const KingsApi = {
+  /** All own listings in one call for the create picker (server enforces ownership). */
+  async listings(): Promise<KingsPartnerListings> {
+    const res = await client.get<any>("/kings/partner/listings");
+    return {
+      properties: res?.properties ?? [],
+      stays: res?.stays ?? [],
+      styleExperts: res?.styleExperts ?? [],
+      total: res?.total ?? 0,
+    };
+  },
+
+  /** Own videos with status counts — `status`: live|draft|pending|rejected|removed. */
+  async videos(query: { status?: string; listingId?: string; cursor?: string } = {}): Promise<KingsVideosResponse> {
+    const params = new URLSearchParams();
+    if (query.status) params.set("status", query.status);
+    if (query.listingId) params.set("listingId", query.listingId);
+    if (query.cursor) params.set("cursor", query.cursor);
+    const qs = params.toString();
+    const res = await client.get<any>(`/kings/partner/videos${qs ? `?${qs}` : ""}`);
+    return {
+      videos: res?.videos ?? [],
+      nextCursor: res?.nextCursor ?? null,
+      hasMore: Boolean(res?.hasMore),
+      statusCounts: res?.statusCounts ?? {},
+    };
+  },
+
+  /** Single video detail (used to prefill the edit form). */
+  async video(id: string): Promise<KingsVideo | null> {
+    const res = await client.get<any>(`/kings/${id}`);
+    return unwrap<KingsVideo | null>(res, ["video"]);
+  },
+
+  createVideo(body: KingsVideoPayload): Promise<{ video: KingsVideo }> {
+    return client
+      .post<any>("/kings/partner/videos", body, { timeoutMs: REQUEST_TIMEOUT_MS })
+      .then((res) => ({ video: res?.video }));
+  },
+
+  updateVideo(id: string, body: Partial<KingsVideoPayload>): Promise<{ video: KingsVideo }> {
+    return client
+      .patch<any>(`/kings/partner/videos/${id}`, body)
+      .then((res) => ({ video: res?.video }));
+  },
+
+  removeVideo(id: string): Promise<{ success: boolean }> {
+    return client.del(`/kings/partner/videos/${id}`);
+  },
+
+  /** Totals + per-video rows. `videoId` narrows everything to one video. */
+  async analytics(videoId?: string): Promise<KingsAnalytics> {
+    const qs = videoId ? `?videoId=${encodeURIComponent(videoId)}` : "";
+    const res = await client.get<any>(`/kings/partner/analytics${qs}`);
+    return unwrap<KingsAnalytics>(res, ["analytics"]);
+  },
+
+  /**
+   * Upload the video binary to POST /kings/upload (multipart field `video`).
+   *
+   * Uses XMLHttpRequest because fetch exposes no upload-progress events.
+   * Returns the in-flight handle so the caller can cancel (abort) or retry.
+   * The video never reaches the database — only Cloudinary URLs do.
+   */
+  uploadVideo(
+    file: KingsUploadFile,
+    onProgress?: (percent: number) => void,
+  ): { promise: Promise<KingsUploadResult>; abort: () => void } {
+    const xhr = new XMLHttpRequest();
+
+    const promise = (async (): Promise<KingsUploadResult> => {
+      const token = await SecureStorage.getItemAsync(STORAGE_KEYS.token);
+      if (!token) {
+        throw new ApiError("Your session expired. Please sign in again.", { status: 401 });
+      }
+
+      const fd = new FormData();
+      const name = file.fileName || `kings_${Date.now()}.mp4`;
+      fd.append("video", { uri: file.uri, name, type: file.mimeType || "video/mp4" } as any);
+      if (Number.isFinite(file.duration) && Number(file.duration) > 0) {
+        fd.append("duration", String(Math.round(Number(file.duration))));
+      }
+      if (file.thumbnailUri && !file.thumbnailUri.startsWith("http")) {
+        const thumbName = file.thumbnailUri.split("/").pop() || `cover_${Date.now()}.jpg`;
+        fd.append("thumbnail", { uri: file.thumbnailUri, name: thumbName, type: "image/jpeg" } as any);
+      }
+
+      return await new Promise<KingsUploadResult>((resolve, reject) => {
+        xhr.open("POST", `${API_BASE_URL}/kings/upload`);
+        xhr.setRequestHeader("Accept", "application/json");
+        xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+        // Content-Type is intentionally left to RN — it sets the multipart boundary.
+        xhr.timeout = 10 * 60 * 1000; // up to 50 MB on a slow connection
+
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable && onProgress) {
+            onProgress(Math.min(99, Math.round((e.loaded / e.total) * 100)));
+          }
+        };
+        xhr.onload = () => {
+          let data: any = null;
+          try {
+            data = JSON.parse(xhr.responseText);
+          } catch {
+            data = null;
+          }
+          if (xhr.status >= 200 && xhr.status < 300) {
+            onProgress?.(100);
+            resolve({
+              videoUrl: data?.videoUrl ?? "",
+              thumbnailUrl: data?.thumbnailUrl ?? "",
+              duration: Number(data?.duration || 0),
+              bytes: Number(data?.bytes || 0),
+            });
+          } else {
+            reject(new ApiError(uploadErrorMessage(data), { status: xhr.status, data }));
+          }
+        };
+        xhr.onerror = () =>
+          reject(
+            new ApiError("Video upload failed. Check your internet and try again.", {
+              isNetwork: true,
+            }),
+          );
+        xhr.ontimeout = () =>
+          reject(new ApiError("Video upload timed out. Please try again.", { isNetwork: true }));
+        xhr.onabort = () => reject(new ApiError("Upload cancelled.", {}));
+        xhr.send(fd);
+      });
+    })();
+
+    return {
+      promise,
+      abort: () => {
+        try {
+          xhr.abort();
+        } catch {
+          // already finished — nothing to abort
+        }
+      },
+    };
   },
 };
 

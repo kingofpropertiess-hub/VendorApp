@@ -31,6 +31,10 @@ export type MainStackParamList = {
   PropertySlots: { propertyId: string; title?: string };
   /* Style experts */
   ExpertForm: { expertId?: string };
+  /* KINGS (short business videos) */
+  Kings: undefined;
+  KingsForm: { videoId?: string };
+  KingsAnalytics: { videoId?: string };
   /* Shared */
   BookingDetail: { bookingId: string };
   LeadDetail: { leadId: string };

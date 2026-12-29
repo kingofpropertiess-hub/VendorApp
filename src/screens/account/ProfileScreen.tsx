@@ -171,6 +171,7 @@ export function ProfileScreen({ navigation }: { navigation: any }) {
         <Row icon="create-outline" label="Edit profile" onPress={() => navigation.navigate("EditProfile")} />
         <Row icon="ribbon-outline" label="Business categories" sub="Add or update what you offer" onPress={() => navigation.navigate("Settings")} />
         <Row icon="stats-chart-outline" label="Performance & earnings" sub="Leads, bookings, revenue" onPress={() => navigation.navigate("Analytics")} />
+        <Row icon="videocam-outline" label="KINGS videos" sub="Short videos linked to your listings" onPress={() => navigation.navigate("Kings")} />
         <Row icon="notifications-outline" label="Notification preferences" onPress={() => navigation.navigate("Settings")} />
       </View>
 

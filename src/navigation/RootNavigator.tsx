@@ -66,6 +66,9 @@ import { LeadDetailScreen } from "../screens/leads/LeadDetailScreen";
 import { EditProfileScreen } from "../screens/account/EditProfileScreen";
 import { SettingsScreen } from "../screens/account/SettingsScreen";
 import { AnalyticsScreen } from "../screens/account/AnalyticsScreen";
+import { KingsScreen } from "../screens/kings/KingsScreen";
+import { KingsFormScreen } from "../screens/kings/KingsFormScreen";
+import { KingsAnalyticsScreen } from "../screens/kings/KingsAnalyticsScreen";
 
 import { VendorTabBar } from "../components/VendorTabBar";
 import type { MainStackParamList, TabParamList } from "./types";
@@ -154,6 +157,21 @@ function MainFlow() {
       <MainStack.Screen
         name="ExpertForm"
         component={ExpertFormScreen}
+        options={{ animation: "slide_from_right" }}
+      />
+      <MainStack.Screen
+        name="Kings"
+        component={KingsScreen}
+        options={{ animation: "slide_from_right" }}
+      />
+      <MainStack.Screen
+        name="KingsForm"
+        component={KingsFormScreen}
+        options={{ animation: "slide_from_right" }}
+      />
+      <MainStack.Screen
+        name="KingsAnalytics"
+        component={KingsAnalyticsScreen}
         options={{ animation: "slide_from_right" }}
       />
       <MainStack.Screen

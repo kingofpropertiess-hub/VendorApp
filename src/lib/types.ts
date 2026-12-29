@@ -401,3 +401,185 @@ export interface AuthResponse {
   token?: string;
   user?: VendorUser;
 }
+
+/* ─────────────────────────────── KINGS ─────────────────────────────── */
+
+export type KingsCategory = "sale" | "hotels_villas" | "rental" | "pg_rooms" | "style";
+
+export type KingsCtaType =
+  | "book_now"
+  | "check_availability"
+  | "view_details"
+  | "view_property"
+  | "contact_seller"
+  | "contact_owner"
+  | "contact_provider"
+  | "contact_designer"
+  | "send_enquiry"
+  | "view_portfolio"
+  | "request_consultation";
+
+export type KingsModerationStatus =
+  | "draft"
+  | "processing"
+  | "published"
+  | "under_review"
+  | "rejected"
+  | "removed";
+
+export type KingsListingType = "Property" | "Stay" | "StyleExpert";
+
+export interface KingsCounts {
+  views: number;
+  uniqueViews: number;
+  likes: number;
+  comments: number;
+  shares: number;
+  saves: number;
+  ctaClicks: number;
+  bookNowClicks: number;
+  enquiries: number;
+  bookings: number;
+}
+
+/** One row of `GET /kings/partner/listings` (server enforces ownership). */
+export interface KingsListing {
+  listingId: string | number;
+  dbId?: string;
+  type: KingsListingType;
+  listingType?: string;
+  title: string;
+  price: number;
+  priceLabel?: string;
+  image?: string;
+  city?: string;
+  locality?: string;
+  address?: string;
+  status?: string;
+  purpose?: string;
+  propertyType?: string;
+  stayType?: string;
+  category?: string;
+  bookingEnabled: boolean;
+  isTimeSlotEnabled?: boolean;
+  bookingType?: string;
+  roomTypes?: number;
+  totalRooms?: number;
+  kungsCount: number;
+  [key: string]: unknown;
+}
+
+export interface KingsPartnerListings {
+  properties: KingsListing[];
+  stays: KingsListing[];
+  styleExperts: KingsListing[];
+  total: number;
+}
+
+/** Feed/owner video object — `GET /kings/:id`, `GET /kings/partner/videos`. */
+export interface KingsVideo {
+  id: string;
+  creator?: {
+    id: string;
+    role?: string;
+    name: string;
+    username?: string;
+    avatar?: string;
+    verified?: boolean;
+  };
+  listing?: {
+    id: string | number;
+    type: KingsListingType;
+    title: string;
+    price?: number;
+    priceLabel?: string;
+    image?: string;
+    city?: string;
+    address?: string;
+    status?: string;
+    bookingEnabled?: boolean;
+  } | null;
+  category: KingsCategory;
+  subcategory?: string;
+  videoUrl: string;
+  thumbnailUrl?: string;
+  caption: string;
+  hashtags: string[];
+  duration: number;
+  city?: string;
+  locality?: string;
+  visibility: string;
+  moderationStatus: KingsModerationStatus;
+  ctaType?: KingsCtaType | null;
+  allowBookingCta?: boolean;
+  counts: Partial<KingsCounts>;
+  isOwner?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+  [key: string]: unknown;
+}
+
+export interface KingsVideosResponse {
+  videos: KingsVideo[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  statusCounts: Record<string, number>;
+}
+
+/** `POST /kings/upload` result — binaries live on Cloudinary, never in the DB. */
+export interface KingsUploadResult {
+  videoUrl: string;
+  thumbnailUrl: string;
+  duration: number;
+  bytes: number;
+}
+
+export interface KingsAnalyticsTotals {
+  videos: number;
+  published: number;
+  pendingReview: number;
+  rejected: number;
+  views: number;
+  uniqueViews: number;
+  likes: number;
+  comments: number;
+  shares: number;
+  saves: number;
+  ctaClicks: number;
+  bookNowClicks: number;
+  propertyPageVisits: number;
+  enquiries: number;
+  bookings: number;
+  /** Percent (0–100), already computed by the backend. */
+  conversionRate: number;
+  revenueAttributed: number;
+  /** Seconds. */
+  avgWatchDuration: number;
+  /** Percent (0–100). */
+  completionRate: number;
+}
+
+export interface KingsAnalyticsRow {
+  id: string;
+  title: string;
+  thumbnailUrl: string;
+  category: KingsCategory;
+  status: KingsModerationStatus;
+  views: number;
+  uniqueViews: number;
+  likes: number;
+  comments: number;
+  shares: number;
+  saves: number;
+  ctaClicks: number;
+  bookNowClicks: number;
+  enquiries: number;
+  bookings: number;
+  createdAt?: string;
+}
+
+export interface KingsAnalytics {
+  totals: KingsAnalyticsTotals;
+  perVideo: KingsAnalyticsRow[];
+  followersGained: number;
+}

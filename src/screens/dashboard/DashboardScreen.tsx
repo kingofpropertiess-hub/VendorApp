@@ -28,24 +28,27 @@ import { VendorApi } from "../../lib/api";
 import type { DashboardStats } from "../../lib/types";
 import type { TabScreenProps } from "../../navigation/types";
 
-const QUICK: Record<string, { icon: string; label: string; action: "add" | "inbox" | "listings" | "analytics" }[]> = {
+const QUICK: Record<string, { icon: string; label: string; action: "add" | "inbox" | "listings" | "analytics" | "kings" }[]> = {
   HOTEL_VILLA: [
     { icon: "add-circle", label: "Add Stay", action: "listings" },
     { icon: "notifications-outline", label: "New bookings", action: "inbox" },
     { icon: "stats-chart-outline", label: "Performance", action: "analytics" },
     { icon: "settings-outline", label: "Settings", action: "inbox" },
+    { icon: "videocam-outline", label: "KINGS", action: "kings" },
   ],
   TO_LET: [
     { icon: "add-circle", label: "Add Listing", action: "add" },
     { icon: "chatbubbles-outline", label: "Enquiries", action: "inbox" },
     { icon: "stats-chart-outline", label: "Performance", action: "analytics" },
     { icon: "home-outline", label: "My Listings", action: "listings" },
+    { icon: "videocam-outline", label: "KINGS", action: "kings" },
   ],
   STYLE: [
     { icon: "add-circle", label: "Add Service", action: "listings" },
     { icon: "chatbubbles-outline", label: "Requests", action: "inbox" },
     { icon: "stats-chart-outline", label: "Performance", action: "analytics" },
     { icon: "person-outline", label: "Portfolio", action: "listings" },
+    { icon: "videocam-outline", label: "KINGS", action: "kings" },
   ],
 };
 
@@ -127,6 +130,7 @@ export function DashboardScreen({ navigation }: TabScreenProps<"Dashboard">) {
     if (action === "add") nav.navigate("PropertyForm", {});
     else if (action === "inbox") nav.navigate("Main", { screen: "Inbox" });
     else if (action === "listings") nav.navigate("Main", { screen: "Manage" });
+    else if (action === "kings") nav.navigate("Kings");
     else nav.navigate("Analytics");
   };
 
